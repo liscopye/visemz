@@ -19,4 +19,4 @@ model = "bmshj2018-factorized"
 
 os.system(f"python -u {compressai} encode {sys.argv[1]} --model {model} -q 1 --cuda -o {sys.argv[1]}.1.compressai")
 
-os.system(f"python -u {compressai} decode {sys.argv[1]}.1.compressai --cuda -o decomped_1_{sys.argv[1]}")
+os.system(f"python -u {compressai} decode {sys.argv[1]}.1.compressai --cuda -o {sys.argv[1]}.png")
