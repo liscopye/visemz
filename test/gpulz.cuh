@@ -392,26 +392,15 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
     uint32_t numOfBlocks = datatypeSize * sizeof(INPUT_TYPE) / BLOCK_SIZE;
 
     cudaMallocAsync((void **)&flagArrSizeGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMallocAsync((void **)&flagArrOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
     cudaMallocAsync((void **)&compressedDataSizeGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMallocAsync((void **)&compressedDataOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
     cudaMallocAsync((void **)&tmpFlagArrGlobal, sizeof(uint8_t) * datatypeSize / 8, stream);
     cudaMallocAsync((void **)&tmpCompressedDataGlobal, sizeof(INPUT_TYPE) * datatypeSize, stream);
-    // cudaMallocAsync((void **)&flagArrGlobal, sizeof(uint8_t) * datatypeSize / 8, stream);
-    // cudaMallocAsync((void **)&compressedDataGlobal, sizeof(INPUT_TYPE) * datatypeSize, stream);
-    // cudaMallocAsync((void **)&notEmptyFlagArr, sizeof(uint8_t) * numOfBlocks, stream);
 
     // initialize the mem as 0
     cudaMemsetAsync(flagArrSizeGlobal, 0, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMemsetAsync(flagArrOffsetGlobal, 0, sizeof(uint32_t) * (numOfBlocks + 1), stream);
     cudaMemsetAsync(compressedDataSizeGlobal, 0, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMemsetAsync(compressedDataOffsetGlobal, 0, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMemsetAsync(tmpFlagArrGlobal, 0, sizeof(uint8_t) * datatypeSize / 8, stream);
-    // cudaMemsetAsync(tmpCompressedDataGlobal, 0, sizeof(INPUT_TYPE) * datatypeSize, stream);
-    // cudaMemsetAsync(notEmptyFlagArr, 0, sizeof(uint8_t) * numOfBlocks, stream);
 
     uint8_t *dOutput = (uint8_t *)(dToWriteBack + 5);
-    // cudaMallocHost(&dOutput, sizeof(uint32_t) * (numOfBlocks + 1) * 2 + *flagArrSize + *compressedDateSize + numOfBlocks * sizeof(uint8_t) + 4 * sizeof(uint32_t));
 
     flagArrOffsetGlobal = (uint32_t*)dOutput + 4;
     compressedDataOffsetGlobal = flagArrOffsetGlobal + numOfBlocks + 1;
@@ -419,11 +408,9 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
 
     uint32_t dOutputOffset = 0;
 
-    // *(uint32_t *)(dOutput + dOutputOffset) = fileSize;
     cudaMemcpyAsync(dOutput + dOutputOffset, &fileSize, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
     dOutputOffset += sizeof(uint32_t);
 
-    // *(uint32_t *)(dOutput + dOutputOffset) = numOfBlocks;
     cudaMemcpyAsync(dOutput + dOutputOffset, &numOfBlocks, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
     dOutputOffset += sizeof(uint32_t);
 
@@ -444,21 +431,16 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
     thrust::exclusive_scan(thrust::device.on(stream), flagArrSizeGlobal, flagArrSizeGlobal + numOfBlocks + 1, flagArrOffsetGlobal);
     thrust::exclusive_scan(thrust::device.on(stream), compressedDataSizeGlobal, compressedDataSizeGlobal + numOfBlocks + 1, compressedDataOffsetGlobal);
 
-    // *(uint32_t *)(dOutput + dOutputOffset) = *flagArrSize;
     cudaMemcpyAsync(dOutput + dOutputOffset, flagArrOffsetGlobal + numOfBlocks, sizeof(uint32_t), cudaMemcpyDeviceToDevice, stream);
     dOutputOffset += sizeof(uint32_t);
 
-    // *(uint32_t *)(dOutput + dOutputOffset) = *compressedDateSize;
     cudaMemcpyAsync(dOutput + dOutputOffset, compressedDataOffsetGlobal + numOfBlocks, sizeof(uint32_t), cudaMemcpyDeviceToDevice, stream);
     dOutputOffset += sizeof(uint32_t);
 
-    // cudaMemcpyAsync(dOutput + dOutputOffset, flagArrOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), cudaMemcpyDeviceToHost, stream);
     dOutputOffset += sizeof(uint32_t) * (numOfBlocks + 1);
 
-    // cudaMemcpyAsync(dOutput + dOutputOffset, compressedDataOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), cudaMemcpyDeviceToHost, stream);
     dOutputOffset += sizeof(uint32_t) * (numOfBlocks + 1);
 
-    // cudaMemcpyAsync(dOutput + dOutputOffset, notEmptyFlagArr, sizeof(uint8_t) * numOfBlocks, cudaMemcpyDeviceToHost, stream);
     dOutputOffset += sizeof(uint8_t) * numOfBlocks;
 
     uint32_t *flagArrSize;
@@ -472,11 +454,9 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
 
     cudaStreamSynchronize(stream);
 
-    // cudaMemcpyAsync(dOutput + dOutputOffset, flagArrGlobal, *flagArrSize, cudaMemcpyDeviceToHost, stream);
     flagArrGlobal = (uint8_t*)(dOutput + dOutputOffset);
     dOutputOffset += *flagArrSize;
-    
-    // cudaMemcpyAsync(dOutput + dOutputOffset, compressedDataGlobal, *compressedDateSize, cudaMemcpyDeviceToHost, stream);
+
     compressedDataGlobal = (uint8_t*)(dOutput + dOutputOffset);
     dOutputOffset += *compressedDateSize;
 
@@ -485,13 +465,6 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
     cudaEventRecord(compStop, stream);
 
     cudaEventSynchronize(compStop);
-
-    // uint32_t originalSize = fileSize;
-    // uint32_t compressedSize = dOutputOffset;
-    // float compressionRatio = float(originalSize) / float(compressedSize);
-    // std::cout << "the original size: " << originalSize << std::endl;
-    // std::cout << "the compressed size: " << compressedSize << std::endl;
-    // std::cout << "compression ratio: " << compressionRatio << std::endl;
 
     cudaStreamSynchronize(stream);
 
@@ -503,20 +476,15 @@ int compress(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSi
 //     io::cufileWrite(compressedFileName.c_str(), dOutput, dOutputOffset);
 // #endif
 
-    float compTime = 0;
-    cudaEventElapsedTime(&compTime, compStart, compStop);
-    float compTp = float(fileSize) / 1024 / 1024 / compTime;
-    std::cout << "compression e2e throughput: " << compTp << " GB/s" << std::endl;
+    // float compTime = 0;
+    // cudaEventElapsedTime(&compTime, compStart, compStop);
+    // float compTp = float(fileSize) / 1024 / 1024 / compTime;
+    // std::cout << "compression e2e throughput: " << compTp << " GB/s" << std::endl;
 
     cudaFree(flagArrSizeGlobal);
-    // cudaFree(flagArrOffsetGlobal);
     cudaFree(compressedDataSizeGlobal);
-    // cudaFree(compressedDataOffsetGlobal);
     cudaFree(tmpFlagArrGlobal);
     cudaFree(tmpCompressedDataGlobal);
-    // cudaFree(flagArrGlobal);
-    // cudaFree(compressedDataGlobal);
-    // cudaFree(notEmptyFlagArr);
 
     cudaFreeHost(flagArrSize);
     cudaFreeHost(compressedDateSize);
@@ -529,10 +497,6 @@ int decompress(uint8_t *dInput, INPUT_TYPE *deviceOutput, int gpuIdx, cudaStream
     cudaSetDevice(gpuIdx);
 
     cudaStreamSynchronize(stream);
-
-    // size_t compressedFileSize = io::FileSize(compressedFileName);
-    // uint8_t *inputPtr;
-    // cudaMallocHost(&inputPtr, compressedFileSize);
 
 // #ifndef GDS_SWITCH
 //     io::read_binary_to_array<uint8_t>(compressedFileName, inputPtr, compressedFileSize);
@@ -547,19 +511,15 @@ int decompress(uint8_t *dInput, INPUT_TYPE *deviceOutput, int gpuIdx, cudaStream
 
     uint32_t inputPtrOffset = 0;
 
-    // fileSize = *(uint32_t *)(inputPtr + inputPtrOffset);
     cudaMemcpyAsync(&fileSize, dInput + inputPtrOffset, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
     inputPtrOffset += sizeof(uint32_t);
 
-    // numOfBlocks = *(uint32_t *)(inputPtr + inputPtrOffset);
     cudaMemcpyAsync(&numOfBlocks, dInput + inputPtrOffset, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
     inputPtrOffset += sizeof(uint32_t);
 
-    // flagArrSize = *(uint32_t *)(inputPtr + inputPtrOffset);
     cudaMemcpyAsync(&flagArrSize, dInput + inputPtrOffset, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
     inputPtrOffset += sizeof(uint32_t);
 
-    // compressedDateSize = *(uint32_t *)(inputPtr + inputPtrOffset);
     cudaMemcpyAsync(&compressedDateSize, dInput + inputPtrOffset, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
     inputPtrOffset += sizeof(uint32_t);
 
@@ -569,31 +529,20 @@ int decompress(uint8_t *dInput, INPUT_TYPE *deviceOutput, int gpuIdx, cudaStream
     uint8_t *compressedDataGlobal;
     uint8_t *notEmptyFlagArr;
 
-    // cudaMallocAsync((void **)&flagArrOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMallocAsync((void **)&compressedDataOffsetGlobal, sizeof(uint32_t) * (numOfBlocks + 1), stream);
-    // cudaMallocAsync((void **)&flagArrGlobal, sizeof(uint8_t) * flagArrSize, stream);
-    // cudaMallocAsync((void **)&compressedDataGlobal, sizeof(INPUT_TYPE) * compressedDateSize, stream);
-    // cudaMallocAsync((void **)&notEmptyFlagArr, sizeof(uint8_t) * numOfBlocks, stream);
-
     cudaStreamSynchronize(stream);
 
-    // cudaMemcpyAsync(flagArrOffsetGlobal, inputPtr + inputPtrOffset, sizeof(uint32_t) * (numOfBlocks + 1), cudaMemcpyHostToDevice, stream);
     flagArrOffsetGlobal = (uint32_t*)(dInput + inputPtrOffset);
     inputPtrOffset += sizeof(uint32_t) * (numOfBlocks + 1);
 
-    // cudaMemcpyAsync(compressedDataOffsetGlobal, inputPtr + inputPtrOffset, sizeof(uint32_t) * (numOfBlocks + 1), cudaMemcpyHostToDevice, stream);
     compressedDataOffsetGlobal = (uint32_t*)(dInput + inputPtrOffset);
     inputPtrOffset += sizeof(uint32_t) * (numOfBlocks + 1);
 
-    // cudaMemcpyAsync(notEmptyFlagArr, inputPtr + inputPtrOffset, sizeof(uint8_t) * numOfBlocks, cudaMemcpyHostToDevice, stream);
     notEmptyFlagArr = (uint8_t*)(dInput + inputPtrOffset);
     inputPtrOffset += sizeof(uint8_t) * numOfBlocks;
 
-    // cudaMemcpyAsync(flagArrGlobal, inputPtr + inputPtrOffset, sizeof(uint8_t) * flagArrSize, cudaMemcpyHostToDevice, stream);
     flagArrGlobal = (uint8_t*)(dInput + inputPtrOffset);
     inputPtrOffset += flagArrSize;
 
-    // cudaMemcpyAsync(compressedDataGlobal, inputPtr + inputPtrOffset, compressedDateSize, cudaMemcpyHostToDevice, stream);
     compressedDataGlobal = (uint8_t*)(dInput + inputPtrOffset);
     inputPtrOffset += compressedDateSize;
 
@@ -610,29 +559,21 @@ int decompress(uint8_t *dInput, INPUT_TYPE *deviceOutput, int gpuIdx, cudaStream
 
     cudaEventSynchronize(decompStop);
 
-    float decompTime = 0;
-    cudaEventElapsedTime(&decompTime, decompStart, decompStop);
-    float decompTp = float(fileSize) / 1024 / 1024 / decompTime;
-    std::cout << "decompression e2e throughput: " << decompTp << " GB/s" << std::endl;
-
-    // cudaFree(flagArrOffsetGlobal);
-    // cudaFree(compressedDataOffsetGlobal);
-    // cudaFree(flagArrGlobal);
-    // cudaFree(compressedDataGlobal);
-    // cudaFree(notEmptyFlagArr);
-
-    // cudaFree(inputPtr);
+    // float decompTime = 0;
+    // cudaEventElapsedTime(&decompTime, decompStart, decompStop);
+    // float decompTp = float(fileSize) / 1024 / 1024 / decompTime;
+    // std::cout << "decompression e2e throughput: " << decompTp << " GB/s" << std::endl;
 
     return 0;
 }
 
 void sparseGpulzComp(INPUT_TYPE *deviceArray, uint32_t *dToWriteBack, uint32_t *compedSize, uint32_t fileSize, int gpuIdx, cudaStream_t stream)
 {
-    gpulz::compress(deviceArray, dToWriteBack, compedSize, fileSize, gpuIdx, stream);
+    compress(deviceArray, dToWriteBack, compedSize, fileSize, gpuIdx, stream);
 }
 
 void sparseGpulzDecomp(uint8_t *dInput, INPUT_TYPE *deviceOutput, int gpuIdx, cudaStream_t stream)
 {
-    gpulz::decompress(dInput, deviceOutput, gpuIdx, stream);
+    decompress(dInput, deviceOutput, gpuIdx, stream);
 }
 } // namespace gpulz
