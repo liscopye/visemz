@@ -2,14 +2,13 @@ cmake_minimum_required(VERSION 3.0 FATAL_ERROR)
 project(custom_ops)
 
 set(CMAKE_PREFIX_PATH "/home/bozhan/libraries/libtorch")
-# set(CMAKE_CXX_FLAGS "-D_GLIBCXX_USE_CXX11_ABI=0")
+set(CUFILE_LIBRARY "/usr/local/cuda/lib64/libcufile.so")
 
 find_package(Torch REQUIRED)
 
 add_executable(mscomp mscomp.cu)
 
-target_link_libraries(mscomp "${TORCH_LIBRARIES}")
-
-# set(CMAKE_CXX_FLAGS "-L/usr/local/cuda/lib64 -lcufile")
+target_link_libraries(mscomp ${TORCH_LIBRARIES})
+target_link_libraries(mscomp ${CUFILE_LIBRARY})
 
 set_property(TARGET mscomp PROPERTY CXX_STANDARD 17)

@@ -145,20 +145,6 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     cudaStreamSynchronize(stream);
     auto gpulzEnd = std::chrono::high_resolution_clock::now();
 
-    // uint32_t *hOutput;
-    // cudaMallocHost(&hOutput, dInferenceOutputSizeTotal * sizeof(float) + sizeof(uint32_t) * 5);
-
-    // hOutput[0] = x;
-    // hOutput[1] = y;
-
-    // hOutput[2] = dInferenceOutputSize[1];
-    // hOutput[3] = dInferenceOutputSize[2];
-    // hOutput[4] = dInferenceOutputSize[3];
-
-    // cudaMemcpyAsync(hOutput + 5, dQuantizedOutput, dInferenceOutputSizeTotal * sizeof(float), cudaMemcpyDeviceToHost, stream);
-
-    // cudaStreamSynchronize(stream);
-
     uint8_t *hOutput;
     cudaMallocHost(&hOutput, gpulzCompedSize + 5 * sizeof(uint32_t));
     cudaMemcpyAsync(hOutput, dToWriteBack, gpulzCompedSize + 5 * sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
