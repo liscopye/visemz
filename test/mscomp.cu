@@ -9,7 +9,7 @@
 
 #include "gpulz.cuh"
 
-__global__ void convertUint8ToNormalizedFloat(const uint8_t *input, float *output, int numElements)
+__global__ void pixel2float(const uint8_t *input, float *output, int numElements)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -39,7 +39,7 @@ __global__ void dequantize(const int8_t *input, float *output, int numElements)
     }
 }
 
-void compress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath)
+void compress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath, uint32_t x, uint32_t y)
 {
     std::cout << "Compressing..." << std::endl;
     std::cout << "Input: " << inputPath << std::endl;
@@ -74,17 +74,20 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     cudaStreamSynchronize(stream);
     auto modelLoadEnd = std::chrono::high_resolution_clock::now();
 
-    size_t binaryFileSize = io::FileSize(inputPath);
+    size_t binaryFileSize = io::fileSize(inputPath);
     uint8_t *hInputArr;
     cudaMallocHost(&hInputArr, binaryFileSize);
 
-    auto readStart = std::chrono::high_resolution_clock::now();
-    io::read_binary_to_array<uint8_t>(inputPath, hInputArr, binaryFileSize);
-    auto readEnd = std::chrono::high_resolution_clock::now();
-
     uint8_t *dInputArr;
     cudaMallocAsync(&dInputArr, binaryFileSize, stream);
+
+    auto readStart = std::chrono::high_resolution_clock::now();
+    io::read_binary_to_array<uint8_t>(inputPath, hInputArr, binaryFileSize);
+
     cudaMemcpyAsync(dInputArr, hInputArr, binaryFileSize, cudaMemcpyHostToDevice, stream);
+
+    cudaStreamSynchronize(stream);
+    auto readEnd = std::chrono::high_resolution_clock::now();
 
     float *dInputArrFloat;
     cudaMallocAsync(&dInputArrFloat, binaryFileSize * sizeof(float), stream);
@@ -92,14 +95,14 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     int threadsPerBlock = 256;
     int blocksPerGrid = (binaryFileSize + threadsPerBlock - 1) / threadsPerBlock;
 
-    convertUint8ToNormalizedFloat<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInputArr, dInputArrFloat, binaryFileSize);
+    pixel2float<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInputArr, dInputArrFloat, binaryFileSize);
 
     cudaStreamSynchronize(stream);
 
     cudaFreeAsync(dInputArr, stream);
 
-    uint32_t x = 2000;
-    uint32_t y = 2000;
+    // uint32_t x = 2000;
+    // uint32_t y = 2000;
 
     auto dims = torch::IntArrayRef{1, 3, x, y};
     auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
@@ -156,6 +159,7 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     auto writeEnd = std::chrono::high_resolution_clock::now();
 
     cudaFreeHost(hInputArr);
+    cudaFreeHost(hOutput);
 
     cudaFree(dInputArrFloat);
     cudaFree(dQuantizedOutput);
@@ -168,37 +172,37 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
 
     // Calculate elapsed time in milliseconds
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
 
     // Calculate elapsed time in milliseconds
     auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(readEnd - readStart);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for readDuration: " << readDuration.count() << " milliseconds." << std::endl;
 
     // Calculate elapsed time in milliseconds
     auto modelLoadDuration = std::chrono::duration_cast<std::chrono::milliseconds>(modelLoadEnd - modelLoadStart);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " milliseconds." << std::endl;
 
     // Calculate elapsed time in milliseconds
     auto inferenceDuration = std::chrono::duration_cast<std::chrono::milliseconds>(inferenceEnd - inferenceStart);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " milliseconds." << std::endl;
 
     // Calculate elapsed time in milliseconds
     auto gpulzDuration = std::chrono::duration_cast<std::chrono::milliseconds>(gpulzEnd - gpulzStart);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " milliseconds." << std::endl;
 
     // Calculate elapsed time in milliseconds
     auto writeDuration = std::chrono::duration_cast<std::chrono::milliseconds>(writeEnd - writeStart);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for writeDuration: " << writeDuration.count() << " milliseconds." << std::endl;
 
@@ -232,7 +236,7 @@ void decompress(const std::string &modelPath, const std::string &inputPath, cons
     uint32_t dInferenceOutputSize2 = 0;
 
     uint32_t *hInputArr;
-    size_t binaryFileSize = io::FileSize(inputPath);
+    size_t binaryFileSize = io::fileSize(inputPath);
     cudaMallocHost(&hInputArr, binaryFileSize);
     io::read_binary_to_array<uint32_t>(inputPath, hInputArr, binaryFileSize / sizeof(uint32_t));
 
@@ -284,7 +288,6 @@ void decompress(const std::string &modelPath, const std::string &inputPath, cons
 
     // Execute the model and turn its output into a tensor.
     at::Tensor tmp_output = synthesisModel.forward(synthesisModelInputs).toTensor();
-    auto tmp_output_size = tmp_output.sizes();
 
     auto dSynthesisOutput = tmp_output.data_ptr<float>();
 
@@ -307,253 +310,632 @@ void decompress(const std::string &modelPath, const std::string &inputPath, cons
 
     // Calculate elapsed time in milliseconds
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    
+
     // Output the time elapsed
     std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
 
     return;
 }
 
-// void ompCompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath)
-// {
-//     std::cout << "Compressing..." << std::endl;
-//     std::cout << "Input: " << inputPath << std::endl;
-//     std::cout << "Model: " << modelPath << std::endl;
-//     std::cout << "Output: " << outputPath << std::endl;
+void gdsCompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath, uint32_t x, uint32_t y)
+{
+    std::cout << "Compressing..." << std::endl;
+    std::cout << "Input: " << inputPath << std::endl;
+    std::cout << "Model: " << modelPath << std::endl;
+    std::cout << "Output: " << outputPath << std::endl;
+
+    auto start = std::chrono::high_resolution_clock::now();
+
+    int gpuIdx = 0;
+    cudaSetDevice(gpuIdx);
+
+    // at::cuda::CUDAStream myStream = at::cuda::getStreamFromPool(false, gpuIdx);
+    // cudaStream_t stream = myStream.stream();
+
+    cudaStream_t stream;
+    cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking);
+
+    at::cuda::CUDAStream myStream = at::cuda::getStreamFromExternal(stream, gpuIdx);
+    at::cuda::setCurrentCUDAStream(myStream);
 
-//     auto start = std::chrono::high_resolution_clock::now();
+    const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
+
+    auto cufileDriverOpenStart = std::chrono::high_resolution_clock::now();
+    CUfileError_t status;
+    status = cuFileDriverOpen();
+    if (status.err != CU_FILE_SUCCESS)
+    {
+        std::cerr << "cufile driver open error" << std::endl;
+        return;
+    }
+    auto cufileDriverOpenEnd = std::chrono::high_resolution_clock::now();
 
-//     int gpuIdx = 0;
-//     cudaSetDevice(gpuIdx);
+    auto modelLoadStart = std::chrono::high_resolution_clock::now();
+    torch::jit::script::Module module;
+    try
+    {
+        // Deserialize the ScriptModule from a file using torch::jit::load().
+        module = torch::jit::load(modelPath, deviceString);
+        // module.to(torch::kHalf);
+    }
+    catch (const c10::Error &e)
+    {
+        std::cerr << "error loading the model\n";
+        return;
+    }
+    cudaStreamSynchronize(stream);
+    auto modelLoadEnd = std::chrono::high_resolution_clock::now();
 
-//     at::cuda::CUDAStream myStream[4];
-//     for (int i = 0; i < 4; i++)
-//     {
-//         myStream[i] = at::cuda::getStreamFromPool(false, gpuIdx);
-//     }
+    size_t binaryFileSize = 3 * x * y * sizeof(INPUT_TYPE);
+    // uint8_t *hInputArr;
+    // cudaMallocHost(&hInputArr, binaryFileSize);
 
-//     at::cuda::setCurrentCUDAStream(myStream[0]);
+    // auto readStart = std::chrono::high_resolution_clock::now();
+    // io::read_binary_to_array<uint8_t>(inputPath, hInputArr, binaryFileSize);
+    // auto readEnd = std::chrono::high_resolution_clock::now();
 
-//     cudaStream_t stream = myStream[0].stream();
+    uint8_t *dInputArr;
+    cudaMallocAsync(&dInputArr, binaryFileSize, stream);
 
-//     const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
+    auto readStart = std::chrono::high_resolution_clock::now();
+    io::cufileReadAsync(inputPath.c_str(), dInputArr, &binaryFileSize, stream);
+    auto readEnd = std::chrono::high_resolution_clock::now();
 
-//     torch::jit::script::Module module;
-//     try
-//     {
-//         // Deserialize the ScriptModule from a file using torch::jit::load().
-//         module = torch::jit::load(modelPath, deviceString);
-//     }
-//     catch (const c10::Error &e)
-//     {
-//         std::cerr << "error loading the model\n";
-//         return;
-//     }
+    float *dInputArrFloat;
+    cudaMallocAsync(&dInputArrFloat, binaryFileSize * sizeof(float), stream);
 
-//     size_t binaryFileSize = io::FileSize(inputPath);
-//     uint8_t *hInputArr;
-//     cudaMallocHost(&hInputArr, binaryFileSize);
-//     io::read_binary_to_array<uint8_t>(inputPath, hInputArr, binaryFileSize);
+    int threadsPerBlock = 256;
+    int blocksPerGrid = (binaryFileSize + threadsPerBlock - 1) / threadsPerBlock;
 
-// #pragma omp parallel num_threads(4)
-// {
-//     int threadIdx = omp_get_thread_num();
+    pixel2float<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInputArr, dInputArrFloat, binaryFileSize);
 
-//     uint8_t *dInputArr;
-//     cudaMallocAsync(&dInputArr, binaryFileSize, stream);
-//     cudaMemcpyAsync(dInputArr, hInputArr, binaryFileSize, cudaMemcpyHostToDevice, stream);
+    cudaStreamSynchronize(stream);
 
-//     float *dInputArrFloat;
-//     cudaMallocAsync(&dInputArrFloat, binaryFileSize * sizeof(float), stream);
+    cudaFreeAsync(dInputArr, stream);
 
-//     int threadsPerBlock = 256;
-//     int blocksPerGrid = (binaryFileSize + threadsPerBlock - 1) / threadsPerBlock;
+    // uint32_t x = 2000;
+    // uint32_t y = 2000;
 
-//     convertUint8ToNormalizedFloat<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInputArr, dInputArrFloat, binaryFileSize);
+    auto dims = torch::IntArrayRef{1, 3, x, y};
+    auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+    // inputTensor.to(torch::kHalf);
 
-//     cudaStreamSynchronize(stream);
+    // Create a vector of inputs.
+    std::vector<torch::jit::IValue> inferenceInputVec;
+    inferenceInputVec.push_back(inputTensor);
 
-//     cudaFreeAsync(dInputArr, stream);
+    auto inferenceStart = std::chrono::high_resolution_clock::now();
+    // Execute the model and turn its output into a tensor.
+    at::Tensor outputTensor = module.forward(inferenceInputVec).toTensor();
+    cudaStreamSynchronize(stream);
+    auto inferenceEnd = std::chrono::high_resolution_clock::now();
 
-//     uint32_t x = 2000;
-//     uint32_t y = 2000;
+    auto dInferenceOutput = outputTensor.data_ptr<float>();
+    auto dInferenceOutputSize = outputTensor.sizes();
+    size_t dInferenceOutputSizeTotal = dInferenceOutputSize[0] * dInferenceOutputSize[1] * dInferenceOutputSize[2] * dInferenceOutputSize[3];
 
-//     auto dims = torch::IntArrayRef{1, 3, x, y};
-//     auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+    int8_t *dQuantizedOutput;
+    cudaMallocAsync(&dQuantizedOutput, dInferenceOutputSizeTotal * sizeof(uint8_t), stream);
 
-//     // Create a vector of inputs.
-//     std::vector<torch::jit::IValue> inferenceInputVec;
-//     inferenceInputVec.push_back(inputTensor);
+    // Kernel launch parameters
+    threadsPerBlock = 256;
+    blocksPerGrid = (dInferenceOutputSizeTotal + threadsPerBlock - 1) / threadsPerBlock;
 
-//     // Execute the model and turn its output into a tensor.
-//     at::Tensor outputTensor = module.forward(inferenceInputVec).toTensor();
+    quantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInferenceOutput, dQuantizedOutput, dInferenceOutputSizeTotal);
 
-//     auto dInferenceOutput = outputTensor.data_ptr<float>();
-//     auto dInferenceOutputSize = outputTensor.sizes();
-//     size_t dInferenceOutputSizeTotal = dInferenceOutputSize[0] * dInferenceOutputSize[1] * dInferenceOutputSize[2] * dInferenceOutputSize[3];
+    uint32_t *dToWriteBack;
+    cudaMallocAsync(&dToWriteBack, sizeof(uint8_t) * (dInferenceOutputSizeTotal / 4 + 1) * 4, stream);
 
-//     int8_t *dQuantizedOutput;
-//     cudaMallocAsync(&dQuantizedOutput, dInferenceOutputSizeTotal * sizeof(uint8_t), stream);
+    cudaMemcpyAsync(dToWriteBack, &x, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+    cudaMemcpyAsync(dToWriteBack + 1, &y, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
 
-//     // Kernel launch parameters
-//     threadsPerBlock = 256;
-//     blocksPerGrid = (dInferenceOutputSizeTotal + threadsPerBlock - 1) / threadsPerBlock;
+    cudaMemcpyAsync(dToWriteBack + 2, &dInferenceOutputSize[1], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+    cudaMemcpyAsync(dToWriteBack + 3, &dInferenceOutputSize[2], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+    cudaMemcpyAsync(dToWriteBack + 4, &dInferenceOutputSize[3], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
 
-//     quantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInferenceOutput, dQuantizedOutput, dInferenceOutputSizeTotal);
+    uint32_t gpulzCompedSize = 0;
 
-//     uint32_t *dToWriteBack;
-//     cudaMallocAsync(&dToWriteBack, sizeof(uint8_t) * (dInferenceOutputSizeTotal / 4 + 1) * 4, stream);
+    auto gpulzStart = std::chrono::high_resolution_clock::now();
+    gpulz::sparseGpulzComp(dQuantizedOutput, dToWriteBack, &gpulzCompedSize, dInferenceOutputSizeTotal, gpuIdx, stream);
+    cudaStreamSynchronize(stream);
+    auto gpulzEnd = std::chrono::high_resolution_clock::now();
 
-//     cudaMemcpyAsync(dToWriteBack, &x, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
-//     cudaMemcpyAsync(dToWriteBack + 1, &y, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+    // uint8_t *hOutput;
+    // cudaMallocHost(&hOutput, gpulzCompedSize + 5 * sizeof(uint32_t));
+    // cudaMemcpyAsync(hOutput, dToWriteBack, gpulzCompedSize + 5 * sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
 
-//     cudaMemcpyAsync(dToWriteBack + 2, &dInferenceOutputSize[1], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
-//     cudaMemcpyAsync(dToWriteBack + 3, &dInferenceOutputSize[2], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
-//     cudaMemcpyAsync(dToWriteBack + 4, &dInferenceOutputSize[3], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+    // cudaStreamSynchronize(stream);
 
-//     uint32_t gpulzCompedSize = 0;
+    // auto writeStart = std::chrono::high_resolution_clock::now();
+    // io::write_array_to_binary<uint8_t>(outputPath, hOutput, gpulzCompedSize + 5 * sizeof(uint32_t));
+    // auto writeEnd = std::chrono::high_resolution_clock::now();
+    size_t tmpWriteSize = gpulzCompedSize + 5 * sizeof(uint32_t);
 
-//     gpulz::sparseGpulzComp(dQuantizedOutput, dToWriteBack, &gpulzCompedSize, dInferenceOutputSizeTotal, gpuIdx, stream);
+    auto writeStart = std::chrono::high_resolution_clock::now();
+    io::cufileWriteAsync(outputPath.c_str(), dToWriteBack, &tmpWriteSize, stream);
+    auto writeEnd = std::chrono::high_resolution_clock::now();
 
-//     cudaStreamSynchronize(stream);
-// }
+    cudaFree(dInputArrFloat);
+    cudaFree(dQuantizedOutput);
+    cudaFree(dToWriteBack);
 
-//     uint8_t *hOutput;
-//     cudaMallocHost(&hOutput, gpulzCompedSize + 5 * sizeof(uint32_t));
-//     cudaMemcpyAsync(hOutput, dToWriteBack, gpulzCompedSize + 5 * sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
+    auto end = std::chrono::high_resolution_clock::now();
 
-//     cudaStreamSynchronize(stream);
+    float compressionRatio = (float)binaryFileSize / ((float)gpulzCompedSize + 5.0f * sizeof(uint32_t));
+    std::cout << "Compression ratio: " << compressionRatio << std::endl;
 
-//     io::write_array_to_binary<uint8_t>(outputPath, hOutput, gpulzCompedSize + 5 * sizeof(uint32_t));
+    // Calculate elapsed time in milliseconds
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
 
-//     cudaFreeHost(hInputArr);
+    // Output the time elapsed
+    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
 
-//     cudaFree(dInputArrFloat);
-//     cudaFree(dQuantizedOutput);
-//     cudaFree(dToWriteBack);
+    // Calculate elapsed time in milliseconds
+    auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(readEnd - readStart);
 
-//     auto end = std::chrono::high_resolution_clock::now();
+    // Output the time elapsed
+    std::cout << "Time taken for readDuration: " << readDuration.count() << " milliseconds." << std::endl;
 
-//     float compressionRatio = (float)binaryFileSize / ((float)gpulzCompedSize + 5.0f * sizeof(uint32_t));
-//     std::cout << "Compression ratio: " << compressionRatio << std::endl;
+    // Calculate elapsed time in milliseconds
+    auto modelLoadDuration = std::chrono::duration_cast<std::chrono::milliseconds>(modelLoadEnd - modelLoadStart);
 
-//     // Calculate elapsed time in milliseconds
-//     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    
-//     // Output the time elapsed
-//     std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    // Output the time elapsed
+    std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " milliseconds." << std::endl;
 
-//     return;
-// }
+    // Calculate elapsed time in milliseconds
+    auto inferenceDuration = std::chrono::duration_cast<std::chrono::milliseconds>(inferenceEnd - inferenceStart);
 
-// void ompDecompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath)
-// {
-//     std::cout << "Decompressing..." << std::endl;
-//     std::cout << "Input: " << inputPath << std::endl;
-//     std::cout << "Model: " << modelPath << std::endl;
-//     std::cout << "Output: " << outputPath << std::endl;
+    // Output the time elapsed
+    std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " milliseconds." << std::endl;
 
-//     auto start = std::chrono::high_resolution_clock::now();
+    // Calculate elapsed time in milliseconds
+    auto gpulzDuration = std::chrono::duration_cast<std::chrono::milliseconds>(gpulzEnd - gpulzStart);
 
-//     int gpuIdx = 0;
-//     cudaSetDevice(gpuIdx);
+    // Output the time elapsed
+    std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " milliseconds." << std::endl;
 
-//     at::cuda::CUDAStream myStream = at::cuda::getStreamFromPool(false, gpuIdx);
-//     at::cuda::setCurrentCUDAStream(myStream);
+    // Calculate elapsed time in milliseconds
+    auto writeDuration = std::chrono::duration_cast<std::chrono::milliseconds>(writeEnd - writeStart);
 
-//     cudaStream_t stream = myStream.stream();
+    // Output the time elapsed
+    std::cout << "Time taken for writeDuration: " << writeDuration.count() << " milliseconds." << std::endl;
 
-//     const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
+    auto cufileDriverOpenDuration = std::chrono::duration_cast<std::chrono::milliseconds>(cufileDriverOpenEnd - cufileDriverOpenStart);
+    std::cout << "Time taken for cufileDriverOpenDuration: " << cufileDriverOpenDuration.count() << " milliseconds." << std::endl;
 
-//     uint32_t x = 0;
-//     uint32_t y = 0;
 
-//     uint32_t dInferenceOutputSize0 = 0;
-//     uint32_t dInferenceOutputSize1 = 0;
-//     uint32_t dInferenceOutputSize2 = 0;
+    return;
+}
 
-//     uint32_t *hInputArr;
-//     size_t binaryFileSize = io::FileSize(inputPath);
-//     cudaMallocHost(&hInputArr, binaryFileSize);
-//     io::read_binary_to_array<uint32_t>(inputPath, hInputArr, binaryFileSize / sizeof(uint32_t));
+void gdsDecompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath)
+{
+    std::cout << "Decompressing..." << std::endl;
+    std::cout << "Input: " << inputPath << std::endl;
+    std::cout << "Model: " << modelPath << std::endl;
+    std::cout << "Output: " << outputPath << std::endl;
 
-//     x = hInputArr[0];
-//     y = hInputArr[1];
+    auto start = std::chrono::high_resolution_clock::now();
 
-//     dInferenceOutputSize0 = hInputArr[2];
-//     dInferenceOutputSize1 = hInputArr[3];
-//     dInferenceOutputSize2 = hInputArr[4];
+    int gpuIdx = 0;
+    cudaSetDevice(gpuIdx);
 
-//     uint8_t *dCompressedOutput;
-//     cudaMallocAsync(&dCompressedOutput, binaryFileSize - sizeof(uint32_t) * 5, stream);
-//     cudaMemcpyAsync(dCompressedOutput, hInputArr + 5, binaryFileSize - sizeof(uint32_t) * 5, cudaMemcpyHostToDevice, stream);
+    at::cuda::CUDAStream myStream = at::cuda::getStreamFromPool(false, gpuIdx);
+    at::cuda::setCurrentCUDAStream(myStream);
 
-//     INPUT_TYPE *dDecompedOutput;
-//     cudaMallocAsync(&dDecompedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(INPUT_TYPE), stream);
+    cudaStream_t stream = myStream.stream();
 
-//     gpulz::decompress(dCompressedOutput, dDecompedOutput, gpuIdx, stream);
+    const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
 
-//     float *dDequantizedOutput;
-//     cudaMallocAsync(&dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(float), stream);
+    auto cufileDriverOpenStart = std::chrono::high_resolution_clock::now();
+    CUfileError_t status;
+    status = cuFileDriverOpen();
+    if (status.err != CU_FILE_SUCCESS)
+    {
+        std::cerr << "cufile driver open error" << std::endl;
+        return;
+    }
+    auto cufileDriverOpenEnd = std::chrono::high_resolution_clock::now();
 
-//     // Kernel launch parameters
-//     int threadsPerBlock = 256;
-//     int blocksPerGrid = (dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 + threadsPerBlock - 1) / threadsPerBlock;
+    uint32_t x = 0;
+    uint32_t y = 0;
 
-//     dequantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dDecompedOutput, dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2);
+    uint32_t dInferenceOutputSize0 = 0;
+    uint32_t dInferenceOutputSize1 = 0;
+    uint32_t dInferenceOutputSize2 = 0;
 
-//     cudaStreamSynchronize(stream);
+    size_t binaryFileSize = io::fileSize(inputPath);
+    uint32_t *dRawInput;
+    cudaMallocAsync(&dRawInput, binaryFileSize, stream);
 
-//     auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
-//     auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+    uint8_t *dCompressedOutput = (uint8_t *)(dRawInput + 5);
 
-//     torch::jit::script::Module synthesisModel;
-//     try
-//     {
-//         // Deserialize the ScriptModule from a file using torch::jit::load().
-//         synthesisModel = torch::jit::load(modelPath, deviceString);
-//     }
-//     catch (const c10::Error &e)
-//     {
-//         std::cerr << "error loading the model\n";
-//         return;
-//     }
+    auto readStart = std::chrono::high_resolution_clock::now();
+    io::cufileReadAsync(inputPath.c_str(), dRawInput, &binaryFileSize, stream);
+    auto readEnd = std::chrono::high_resolution_clock::now();
 
-//     // Create a vector of inputs.
-//     std::vector<torch::jit::IValue> synthesisModelInputs;
-//     synthesisModelInputs.push_back(inputTensor);
+    cudaStreamSynchronize(stream);
 
-//     // Execute the model and turn its output into a tensor.
-//     at::Tensor tmp_output = synthesisModel.forward(synthesisModelInputs).toTensor();
-//     auto tmp_output_size = tmp_output.sizes();
+    cudaMemcpyAsync(&x, dRawInput, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
+    cudaMemcpyAsync(&y, dRawInput + 1, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
 
-//     auto dSynthesisOutput = tmp_output.data_ptr<float>();
+    cudaMemcpyAsync(&dInferenceOutputSize0, dRawInput + 2, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
+    cudaMemcpyAsync(&dInferenceOutputSize1, dRawInput + 3, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
+    cudaMemcpyAsync(&dInferenceOutputSize2, dRawInput + 4, sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
 
-//     float *hOutput;
-//     cudaMallocHost(&hOutput, 3 * x * y * sizeof(float));
-//     cudaMemcpyAsync(hOutput, dSynthesisOutput, 3 * x * y * sizeof(float), cudaMemcpyDeviceToHost, stream);
+    cudaStreamSynchronize(stream);
 
-//     cudaStreamSynchronize(stream);
+    // uint32_t *hInputArr;
+    // size_t binaryFileSize = io::fileSize(inputPath);
+    // cudaMallocHost(&hInputArr, binaryFileSize);
+    // io::read_binary_to_array<uint32_t>(inputPath, hInputArr, binaryFileSize / sizeof(uint32_t));
 
-//     io::write_array_to_binary<float>(outputPath, hOutput, 3 * x * y);
+    // x = hInputArr[0];
+    // y = hInputArr[1];
 
-//     cudaFreeHost(hInputArr);
-//     cudaFreeHost(hOutput);
+    // dInferenceOutputSize0 = hInputArr[2];
+    // dInferenceOutputSize1 = hInputArr[3];
+    // dInferenceOutputSize2 = hInputArr[4];
 
-//     cudaFree(dCompressedOutput);
-//     cudaFree(dDecompedOutput);
-//     cudaFree(dDequantizedOutput);
+    // uint8_t *dCompressedOutput;
+    // cudaMallocAsync(&dCompressedOutput, binaryFileSize - sizeof(uint32_t) * 5, stream);
+    // cudaMemcpyAsync(dCompressedOutput, hInputArr + 5, binaryFileSize - sizeof(uint32_t) * 5, cudaMemcpyHostToDevice, stream);
 
-//     auto end = std::chrono::high_resolution_clock::now();
+    INPUT_TYPE *dDecompedOutput;
+    cudaMallocAsync(&dDecompedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(INPUT_TYPE), stream);
 
-//     // Calculate elapsed time in milliseconds
-//     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    
-//     // Output the time elapsed
-//     std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    gpulz::decompress(dCompressedOutput, dDecompedOutput, gpuIdx, stream);
 
-//     return;
-// }
+    float *dDequantizedOutput;
+    cudaMallocAsync(&dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(float), stream);
+
+    // Kernel launch parameters
+    int threadsPerBlock = 256;
+    int blocksPerGrid = (dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 + threadsPerBlock - 1) / threadsPerBlock;
+
+    dequantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dDecompedOutput, dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2);
+
+    cudaStreamSynchronize(stream);
+
+    auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
+    auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+
+    torch::jit::script::Module synthesisModel;
+    try
+    {
+        // Deserialize the ScriptModule from a file using torch::jit::load().
+        synthesisModel = torch::jit::load(modelPath, deviceString);
+    }
+    catch (const c10::Error &e)
+    {
+        std::cerr << "error loading the model\n";
+        return;
+    }
+
+    // Create a vector of inputs.
+    std::vector<torch::jit::IValue> synthesisModelInputs;
+    synthesisModelInputs.push_back(inputTensor);
+
+    // Execute the model and turn its output into a tensor.
+    at::Tensor tmp_output = synthesisModel.forward(synthesisModelInputs).toTensor();
+
+    auto dSynthesisOutput = tmp_output.data_ptr<float>();
+
+    // float *hOutput;
+    // cudaMallocHost(&hOutput, 3 * x * y * sizeof(float));
+    // cudaMemcpyAsync(hOutput, dSynthesisOutput, 3 * x * y * sizeof(float), cudaMemcpyDeviceToHost, stream);
+
+    cudaStreamSynchronize(stream);
+
+    // io::write_array_to_binary<float>(outputPath, hOutput, 3 * x * y);
+    size_t tmpWriteSize = 3 * x * y * sizeof(float);
+
+    auto writeStart = std::chrono::high_resolution_clock::now();
+    io::cufileWriteAsync(outputPath.c_str(), dSynthesisOutput, &tmpWriteSize, stream);
+    auto writeEnd = std::chrono::high_resolution_clock::now();
+
+    // cudaFreeHost(hInputArr);
+    // cudaFreeHost(hOutput);
+
+    cudaFree(dCompressedOutput);
+    cudaFree(dDecompedOutput);
+    cudaFree(dDequantizedOutput);
+
+    auto end = std::chrono::high_resolution_clock::now();
+
+    // Calculate elapsed time in milliseconds
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    // Output the time elapsed
+    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+
+    return;
+}
+
+void ompCompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath, uint32_t x, uint32_t y)
+{
+    std::cout << "Compressing..." << std::endl;
+    std::cout << "Input: " << inputPath << std::endl;
+    std::cout << "Model: " << modelPath << std::endl;
+    std::cout << "Output: " << outputPath << std::endl;
+
+    auto start = std::chrono::high_resolution_clock::now();
+
+    int gpuIdx = 0;
+    cudaSetDevice(gpuIdx);
+
+    at::cuda::CUDAStream *myStream;
+    cudaMallocHost(&myStream, 4 * sizeof(at::cuda::CUDAStream));
+
+    for (int i = 0; i < 4; i++)
+    {
+        myStream[i] = at::cuda::getStreamFromPool(false, gpuIdx);
+    }
+
+    at::cuda::setCurrentCUDAStream(myStream[0]);
+
+    // cudaStream_t stream = myStream[0].stream();
+
+    const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
+
+    torch::jit::script::Module module;
+    try
+    {
+        // Deserialize the ScriptModule from a file using torch::jit::load().
+        module = torch::jit::load(modelPath, deviceString);
+    }
+    catch (const c10::Error &e)
+    {
+        std::cerr << "error loading the model\n";
+        return;
+    }
+
+    uint32_t gpulzCompedSize[4];
+
+    std::string inputPathArr[4];
+    std::string outputPathArr[4];
+    for (int i = 0; i < 4; i++)
+    {
+        inputPathArr[i] = inputPath + "_" + std::to_string(i) + ".bin";
+        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".bin";
+    }
+
+    size_t binaryFileSize = 3 * x * y * sizeof(INPUT_TYPE);
+
+#pragma omp parallel num_threads(4)
+    {
+        int threadIdx = omp_get_thread_num();
+        // printf("Thread %d\n", threadIdx);
+
+        at::cuda::setCurrentCUDAStream(myStream[threadIdx]);
+
+        cudaStream_t stream = myStream[threadIdx].stream();
+
+        uint8_t *hInputArr;
+        cudaMallocHost(&hInputArr, binaryFileSize);
+        io::read_binary_to_array<uint8_t>(inputPathArr[threadIdx], hInputArr, binaryFileSize);
+
+        uint8_t *dInputArr;
+        cudaMallocAsync(&dInputArr, binaryFileSize, stream);
+        cudaMemcpyAsync(dInputArr, hInputArr, binaryFileSize, cudaMemcpyHostToDevice, stream);
+
+        float *dInputArrFloat;
+        cudaMallocAsync(&dInputArrFloat, binaryFileSize * sizeof(float), stream);
+
+        int threadsPerBlock = 256;
+        int blocksPerGrid = (binaryFileSize + threadsPerBlock - 1) / threadsPerBlock;
+
+        pixel2float<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInputArr, dInputArrFloat, binaryFileSize);
+
+        cudaStreamSynchronize(stream);
+
+        cudaFreeAsync(dInputArr, stream);
+
+        auto dims = torch::IntArrayRef{1, 3, x, y};
+        auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+
+        // Create a vector of inputs.
+        std::vector<torch::jit::IValue> inferenceInputVec;
+        inferenceInputVec.push_back(inputTensor);
+
+        // Execute the model and turn its output into a tensor.
+        at::Tensor outputTensor = module.forward(inferenceInputVec).toTensor();
+        cudaStreamSynchronize(stream);
+
+        auto dInferenceOutput = outputTensor.data_ptr<float>();
+        auto dInferenceOutputSize = outputTensor.sizes();
+        size_t dInferenceOutputSizeTotal = dInferenceOutputSize[0] * dInferenceOutputSize[1] * dInferenceOutputSize[2] * dInferenceOutputSize[3];
+
+        int8_t *dQuantizedOutput;
+        cudaMallocAsync(&dQuantizedOutput, dInferenceOutputSizeTotal * sizeof(uint8_t), stream);
+
+        // Kernel launch parameters
+        threadsPerBlock = 256;
+        blocksPerGrid = (dInferenceOutputSizeTotal + threadsPerBlock - 1) / threadsPerBlock;
+
+        quantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dInferenceOutput, dQuantizedOutput, dInferenceOutputSizeTotal);
+
+        uint32_t *dToWriteBack;
+        cudaMallocAsync(&dToWriteBack, sizeof(uint8_t) * (dInferenceOutputSizeTotal / 4 + 1) * 4, stream);
+
+        cudaMemcpyAsync(dToWriteBack, &x, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+        cudaMemcpyAsync(dToWriteBack + 1, &y, sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+
+        cudaMemcpyAsync(dToWriteBack + 2, &dInferenceOutputSize[1], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+        cudaMemcpyAsync(dToWriteBack + 3, &dInferenceOutputSize[2], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+        cudaMemcpyAsync(dToWriteBack + 4, &dInferenceOutputSize[3], sizeof(uint32_t), cudaMemcpyHostToDevice, stream);
+
+        gpulz::sparseGpulzComp(dQuantizedOutput, dToWriteBack, gpulzCompedSize + threadIdx, dInferenceOutputSizeTotal, gpuIdx, stream);
+
+        cudaStreamSynchronize(stream);
+
+        uint8_t *hOutput;
+        cudaMallocHost(&hOutput, gpulzCompedSize[threadIdx] + 5 * sizeof(uint32_t));
+        cudaMemcpyAsync(hOutput, dToWriteBack, gpulzCompedSize[threadIdx] + 5 * sizeof(uint32_t), cudaMemcpyDeviceToHost, stream);
+
+        cudaStreamSynchronize(stream);
+
+        io::write_array_to_binary<uint8_t>(outputPathArr[threadIdx], hOutput, gpulzCompedSize[threadIdx] + 5 * sizeof(uint32_t));
+
+        cudaFreeHost(hOutput);
+        cudaFreeHost(hInputArr);
+
+        cudaFree(dInputArrFloat);
+        cudaFree(dQuantizedOutput);
+        cudaFree(dToWriteBack);
+    }
+    cudaDeviceSynchronize();
+    cudaFreeHost(myStream);
+
+    auto end = std::chrono::high_resolution_clock::now();
+
+    float compressionRatio[4];
+    for (int i = 0; i < 4; i++)
+    {
+        compressionRatio[i] = (float)binaryFileSize / ((float)gpulzCompedSize[i] + 5.0f * sizeof(uint32_t));
+        std::cout << "Compression ratio for subimage " << i << ": " << compressionRatio[i] << std::endl;
+    }
+    // std::cout << "Compression ratio: " << compressionRatio << std::endl;
+
+    // Calculate elapsed time in milliseconds
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    // Output the time elapsed
+    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+
+    return;
+}
+
+void ompDecompress(const std::string &modelPath, const std::string &inputPath, const std::string &outputPath)
+{
+    std::cout << "Decompressing..." << std::endl;
+    std::cout << "Input: " << inputPath << std::endl;
+    std::cout << "Model: " << modelPath << std::endl;
+    std::cout << "Output: " << outputPath << std::endl;
+
+    auto start = std::chrono::high_resolution_clock::now();
+
+    int gpuIdx = 0;
+    cudaSetDevice(gpuIdx);
+
+    at::cuda::CUDAStream *myStream;
+    cudaMallocHost(&myStream, 4 * sizeof(at::cuda::CUDAStream));
+
+    for (int i = 0; i < 4; i++)
+    {
+        myStream[i] = at::cuda::getStreamFromPool(false, gpuIdx);
+    }
+
+    at::cuda::setCurrentCUDAStream(myStream[0]);
+
+    const std::string deviceString = "cuda:" + std::to_string(gpuIdx);
+
+    torch::jit::script::Module synthesisModel;
+    try
+    {
+        // Deserialize the ScriptModule from a file using torch::jit::load().
+        synthesisModel = torch::jit::load(modelPath, deviceString);
+    }
+    catch (const c10::Error &e)
+    {
+        std::cerr << "error loading the model\n";
+        return;
+    }
+
+    std::string inputPathArr[4];
+    std::string outputPathArr[4];
+    for (int i = 0; i < 4; i++)
+    {
+        inputPathArr[i] = inputPath + "_" + std::to_string(i) + ".bin";
+        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".bin";
+    }
+
+#pragma omp parallel num_threads(4)
+    {
+        int threadIdx = omp_get_thread_num();
+        // printf("Thread %d\n", threadIdx);
+
+        cudaStream_t stream = myStream[threadIdx].stream();
+
+        uint32_t x = 0;
+        uint32_t y = 0;
+
+        uint32_t dInferenceOutputSize0 = 0;
+        uint32_t dInferenceOutputSize1 = 0;
+        uint32_t dInferenceOutputSize2 = 0;
+
+        uint32_t *hInputArr;
+        size_t binaryFileSize = io::fileSize(inputPathArr[threadIdx]);
+        cudaMallocHost(&hInputArr, binaryFileSize);
+        io::read_binary_to_array<uint32_t>(inputPathArr[threadIdx], hInputArr, binaryFileSize / sizeof(uint32_t));
+
+        x = hInputArr[0];
+        y = hInputArr[1];
+
+        dInferenceOutputSize0 = hInputArr[2];
+        dInferenceOutputSize1 = hInputArr[3];
+        dInferenceOutputSize2 = hInputArr[4];
+
+        uint8_t *dCompressedOutput;
+        cudaMallocAsync(&dCompressedOutput, binaryFileSize - sizeof(uint32_t) * 5, stream);
+        cudaMemcpyAsync(dCompressedOutput, hInputArr + 5, binaryFileSize - sizeof(uint32_t) * 5, cudaMemcpyHostToDevice, stream);
+
+        INPUT_TYPE *dDecompedOutput;
+        cudaMallocAsync(&dDecompedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(INPUT_TYPE), stream);
+
+        gpulz::decompress(dCompressedOutput, dDecompedOutput, gpuIdx, stream);
+
+        float *dDequantizedOutput;
+        cudaMallocAsync(&dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 * sizeof(float), stream);
+
+        // Kernel launch parameters
+        int threadsPerBlock = 256;
+        int blocksPerGrid = (dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2 + threadsPerBlock - 1) / threadsPerBlock;
+
+        dequantize<<<blocksPerGrid, threadsPerBlock, 0, stream>>>(dDecompedOutput, dDequantizedOutput, dInferenceOutputSize0 * dInferenceOutputSize1 * dInferenceOutputSize2);
+
+        cudaStreamSynchronize(stream);
+
+        auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
+        auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+
+        // Create a vector of inputs.
+        std::vector<torch::jit::IValue> synthesisModelInputs;
+        synthesisModelInputs.push_back(inputTensor);
+
+        // Execute the model and turn its output into a tensor.
+        at::Tensor tmp_output = synthesisModel.forward(synthesisModelInputs).toTensor();
+        cudaStreamSynchronize(stream);
+
+        auto dSynthesisOutput = tmp_output.data_ptr<float>();
+
+        float *hOutput;
+        cudaMallocHost(&hOutput, 3 * x * y * sizeof(float));
+        cudaMemcpyAsync(hOutput, dSynthesisOutput, 3 * x * y * sizeof(float), cudaMemcpyDeviceToHost, stream);
+
+        cudaStreamSynchronize(stream);
+
+        io::write_array_to_binary<float>(outputPathArr[threadIdx], hOutput, 3 * x * y);
+
+        cudaFreeHost(hInputArr);
+        cudaFreeHost(hOutput);
+
+        cudaFree(dCompressedOutput);
+        cudaFree(dDecompedOutput);
+        cudaFree(dDequantizedOutput);
+    }
+
+    cudaFreeHost(myStream);
+
+    auto end = std::chrono::high_resolution_clock::now();
+
+    // Calculate elapsed time in milliseconds
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    // Output the time elapsed
+    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+
+    return;
+}
 
 void printHelp()
 {
@@ -562,9 +944,13 @@ void printHelp()
               << "  -h        Display this help message and exit\n"
               << "  -m <arg>  the path to the model\n"
               << "  -c to launch compression\n"
+              << "  -x to specify the x dimension if in compression mode\n"
+              << "  -y to specify the y dimension if in compression mode\n"
               << "  -d to launch decompression\n"
               << "  -i <arg>  path to the input file\n"
               << "  -o <arg>  path to the output file\n"
+              << "  -p to enable openmp multi thread pipeline\n"
+              << "  -g to enable GDS I/O\n"
               << std::endl;
 }
 
@@ -574,10 +960,13 @@ int main(int argc, char *argv[])
     bool compressionEnabled = false;
     bool decompressionEnabled = false;
     bool helpRequested = false;
+    bool parallelEnabled = false;
+    bool gdsEnabled = false;
     int opt;
+    uint32_t xValue, yValue;
 
     // ':' after an option indicates that it expects a value. No ':' means no value expected.
-    while ((opt = getopt(argc, argv, "hm:cdi:o:")) != -1)
+    while ((opt = getopt(argc, argv, "hm:cdi:o:x:y:pg")) != -1)
     {
         switch (opt)
         {
@@ -587,17 +976,29 @@ int main(int argc, char *argv[])
         case 'm':
             mValue = optarg;
             break;
+        case 'p':
+            parallelEnabled = true;
+            break;
         case 'c':
             compressionEnabled = true;
             break;
         case 'd':
             decompressionEnabled = true;
             break;
+        case 'g':
+            gdsEnabled = true;
+            break;
         case 'i':
             iValue = optarg;
             break;
         case 'o':
             oValue = optarg;
+            break;
+        case 'x':
+            xValue = static_cast<uint32_t>(std::stoul(optarg));
+            break;
+        case 'y':
+            yValue = static_cast<uint32_t>(std::stoul(optarg));
             break;
         case '?': // Option not recognized
             // getopt automatically prints an error message, so we might want to return an error code
@@ -632,7 +1033,18 @@ int main(int argc, char *argv[])
             std::cerr << "Error: missing required arguments for compression" << std::endl;
             return 1;
         }
-        compress(mValue, iValue, oValue);
+        if (!parallelEnabled && !gdsEnabled)
+        {
+            compress(mValue, iValue, oValue, xValue, yValue);
+        }
+        else if (gdsEnabled)
+        {
+            gdsCompress(mValue, iValue, oValue, xValue, yValue);
+        }
+        else if (parallelEnabled)
+        {
+            ompCompress(mValue, iValue, oValue, xValue, yValue);
+        }
     }
     if (decompressionEnabled)
     {
@@ -641,7 +1053,18 @@ int main(int argc, char *argv[])
             std::cerr << "Error: missing required arguments for decompression" << std::endl;
             return 1;
         }
-        decompress(mValue, iValue, oValue);
+        if (!parallelEnabled && !gdsEnabled)
+        {
+            decompress(mValue, iValue, oValue);
+        }
+        else if (gdsEnabled)
+        {
+            gdsDecompress(mValue, iValue, oValue);
+        }
+        else if (parallelEnabled)
+        {
+            ompDecompress(mValue, iValue, oValue);
+        }
     }
 
     return 0;
