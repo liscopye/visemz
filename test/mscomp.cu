@@ -696,7 +696,7 @@ void ompCompress(const std::string &modelPath, const std::string &inputPath, con
     for (int i = 0; i < 4; i++)
     {
         inputPathArr[i] = inputPath + "_" + std::to_string(i) + ".bin";
-        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".bin";
+        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".comp";
     }
 
     size_t binaryFileSize = 3 * x * y * sizeof(INPUT_TYPE);
@@ -845,8 +845,8 @@ void ompDecompress(const std::string &modelPath, const std::string &inputPath, c
     std::string outputPathArr[4];
     for (int i = 0; i < 4; i++)
     {
-        inputPathArr[i] = inputPath + "_" + std::to_string(i) + ".bin";
-        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".bin";
+        inputPathArr[i] = inputPath + "_" + std::to_string(i) + ".comp";
+        outputPathArr[i] = outputPath + "_" + std::to_string(i) + ".decomp";
     }
 
 #pragma omp parallel num_threads(4)
