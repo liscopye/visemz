@@ -170,41 +170,41 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     float compressionRatio = (float)binaryFileSize / ((float)gpulzCompedSize + 5.0f * sizeof(uint32_t));
     std::cout << "Compression ratio: " << compressionRatio << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(readEnd - readStart);
-
-    // Output the time elapsed
-    std::cout << "Time taken for readDuration: " << readDuration.count() << " milliseconds." << std::endl;
-
-    // Calculate elapsed time in milliseconds
-    auto modelLoadDuration = std::chrono::duration_cast<std::chrono::milliseconds>(modelLoadEnd - modelLoadStart);
+    // Calculate elapsed time in microseconds
+    auto readDuration = std::chrono::duration_cast<std::chrono::microseconds>(readEnd - readStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for readDuration: " << readDuration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto inferenceDuration = std::chrono::duration_cast<std::chrono::milliseconds>(inferenceEnd - inferenceStart);
-
-    // Output the time elapsed
-    std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " milliseconds." << std::endl;
-
-    // Calculate elapsed time in milliseconds
-    auto gpulzDuration = std::chrono::duration_cast<std::chrono::milliseconds>(gpulzEnd - gpulzStart);
+    // Calculate elapsed time in microseconds
+    auto modelLoadDuration = std::chrono::duration_cast<std::chrono::microseconds>(modelLoadEnd - modelLoadStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto writeDuration = std::chrono::duration_cast<std::chrono::milliseconds>(writeEnd - writeStart);
+    // Calculate elapsed time in microseconds
+    auto inferenceDuration = std::chrono::duration_cast<std::chrono::microseconds>(inferenceEnd - inferenceStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for writeDuration: " << writeDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " microseconds." << std::endl;
+
+    // Calculate elapsed time in microseconds
+    auto gpulzDuration = std::chrono::duration_cast<std::chrono::microseconds>(gpulzEnd - gpulzStart);
+
+    // Output the time elapsed
+    std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " microseconds." << std::endl;
+
+    // Calculate elapsed time in microseconds
+    auto writeDuration = std::chrono::duration_cast<std::chrono::microseconds>(writeEnd - writeStart);
+
+    // Output the time elapsed
+    std::cout << "Time taken for writeDuration: " << writeDuration.count() << " microseconds." << std::endl;
 
     return;
 }
@@ -308,11 +308,11 @@ void decompress(const std::string &modelPath, const std::string &inputPath, cons
 
     auto end = std::chrono::high_resolution_clock::now();
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
     return;
 }
@@ -464,44 +464,44 @@ void gdsCompress(const std::string &modelPath, const std::string &inputPath, con
     float compressionRatio = (float)binaryFileSize / ((float)gpulzCompedSize + 5.0f * sizeof(uint32_t));
     std::cout << "Compression ratio: " << compressionRatio << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(readEnd - readStart);
-
-    // Output the time elapsed
-    std::cout << "Time taken for readDuration: " << readDuration.count() << " milliseconds." << std::endl;
-
-    // Calculate elapsed time in milliseconds
-    auto modelLoadDuration = std::chrono::duration_cast<std::chrono::milliseconds>(modelLoadEnd - modelLoadStart);
+    // Calculate elapsed time in microseconds
+    auto readDuration = std::chrono::duration_cast<std::chrono::microseconds>(readEnd - readStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for readDuration: " << readDuration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto inferenceDuration = std::chrono::duration_cast<std::chrono::milliseconds>(inferenceEnd - inferenceStart);
-
-    // Output the time elapsed
-    std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " milliseconds." << std::endl;
-
-    // Calculate elapsed time in milliseconds
-    auto gpulzDuration = std::chrono::duration_cast<std::chrono::milliseconds>(gpulzEnd - gpulzStart);
+    // Calculate elapsed time in microseconds
+    auto modelLoadDuration = std::chrono::duration_cast<std::chrono::microseconds>(modelLoadEnd - modelLoadStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for modelLoadDuration: " << modelLoadDuration.count() << " microseconds." << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto writeDuration = std::chrono::duration_cast<std::chrono::milliseconds>(writeEnd - writeStart);
+    // Calculate elapsed time in microseconds
+    auto inferenceDuration = std::chrono::duration_cast<std::chrono::microseconds>(inferenceEnd - inferenceStart);
 
     // Output the time elapsed
-    std::cout << "Time taken for writeDuration: " << writeDuration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for inferenceDuration: " << inferenceDuration.count() << " microseconds." << std::endl;
 
-    auto cufileDriverOpenDuration = std::chrono::duration_cast<std::chrono::milliseconds>(cufileDriverOpenEnd - cufileDriverOpenStart);
-    std::cout << "Time taken for cufileDriverOpenDuration: " << cufileDriverOpenDuration.count() << " milliseconds." << std::endl;
+    // Calculate elapsed time in microseconds
+    auto gpulzDuration = std::chrono::duration_cast<std::chrono::microseconds>(gpulzEnd - gpulzStart);
+
+    // Output the time elapsed
+    std::cout << "Time taken for gpulzDuration: " << gpulzDuration.count() << " microseconds." << std::endl;
+
+    // Calculate elapsed time in microseconds
+    auto writeDuration = std::chrono::duration_cast<std::chrono::microseconds>(writeEnd - writeStart);
+
+    // Output the time elapsed
+    std::cout << "Time taken for writeDuration: " << writeDuration.count() << " microseconds." << std::endl;
+
+    auto cufileDriverOpenDuration = std::chrono::duration_cast<std::chrono::microseconds>(cufileDriverOpenEnd - cufileDriverOpenStart);
+    std::cout << "Time taken for cufileDriverOpenDuration: " << cufileDriverOpenDuration.count() << " microseconds." << std::endl;
 
 
     return;
@@ -642,11 +642,11 @@ void gdsDecompress(const std::string &modelPath, const std::string &inputPath, c
 
     auto end = std::chrono::high_resolution_clock::now();
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
     return;
 }
@@ -796,11 +796,11 @@ void ompCompress(const std::string &modelPath, const std::string &inputPath, con
     }
     // std::cout << "Compression ratio: " << compressionRatio << std::endl;
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
     return;
 }
@@ -928,11 +928,11 @@ void ompDecompress(const std::string &modelPath, const std::string &inputPath, c
 
     auto end = std::chrono::high_resolution_clock::now();
 
-    // Calculate elapsed time in milliseconds
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    // Calculate elapsed time in microseconds
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
     // Output the time elapsed
-    std::cout << "Time taken for operation: " << duration.count() << " milliseconds." << std::endl;
+    std::cout << "Time taken for operation: " << duration.count() << " microseconds." << std::endl;
 
     return;
 }
