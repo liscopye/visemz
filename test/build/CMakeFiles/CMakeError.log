@@ -1,0 +1,60 @@
+Performing C++ SOURCE FILE Test CMAKE_HAVE_LIBC_PTHREAD failed with the following output:
+Change Dir: /home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/make -f Makefile cmTC_ee93f/fast && /usr/bin/make  -f CMakeFiles/cmTC_ee93f.dir/build.make CMakeFiles/cmTC_ee93f.dir/build
+make[1]: Entering directory '/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_ee93f.dir/src.cxx.o
+/usr/bin/c++ -DCMAKE_HAVE_LIBC_PTHREAD   -o CMakeFiles/cmTC_ee93f.dir/src.cxx.o -c /home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp/src.cxx
+Linking CXX executable cmTC_ee93f
+/home/bozhan/spack/opt/spack/linux-ubuntu20.04-cascadelake/gcc-9.4.0/cmake-3.24.2-fctd44i5z3k4unepuqzz7mfhzxbxdh4r/bin/cmake -E cmake_link_script CMakeFiles/cmTC_ee93f.dir/link.txt --verbose=1
+/usr/bin/c++ -rdynamic CMakeFiles/cmTC_ee93f.dir/src.cxx.o -o cmTC_ee93f 
+/usr/bin/ld: CMakeFiles/cmTC_ee93f.dir/src.cxx.o: in function `main':
+src.cxx:(.text+0x46): undefined reference to `pthread_create'
+/usr/bin/ld: src.cxx:(.text+0x52): undefined reference to `pthread_detach'
+/usr/bin/ld: src.cxx:(.text+0x5e): undefined reference to `pthread_cancel'
+/usr/bin/ld: src.cxx:(.text+0x6f): undefined reference to `pthread_join'
+collect2: error: ld returned 1 exit status
+make[1]: *** [CMakeFiles/cmTC_ee93f.dir/build.make:99: cmTC_ee93f] Error 1
+make[1]: Leaving directory '/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp'
+make: *** [Makefile:127: cmTC_ee93f/fast] Error 2
+
+
+Source file was:
+#include <pthread.h>
+
+static void* test_func(void* data)
+{
+  return data;
+}
+
+int main(void)
+{
+  pthread_t thread;
+  pthread_create(&thread, NULL, test_func, NULL);
+  pthread_detach(thread);
+  pthread_cancel(thread);
+  pthread_join(thread, NULL);
+  pthread_atfork(NULL, NULL, NULL);
+  pthread_exit(NULL);
+
+  return 0;
+}
+
+Determining if the function pthread_create exists in the pthreads failed with the following output:
+Change Dir: /home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/make -f Makefile cmTC_0e6c6/fast && /usr/bin/make  -f CMakeFiles/cmTC_0e6c6.dir/build.make CMakeFiles/cmTC_0e6c6.dir/build
+make[1]: Entering directory '/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_0e6c6.dir/CheckFunctionExists.cxx.o
+/usr/bin/c++   -DCHECK_FUNCTION_EXISTS=pthread_create -o CMakeFiles/cmTC_0e6c6.dir/CheckFunctionExists.cxx.o -c /home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CheckLibraryExists/CheckFunctionExists.cxx
+Linking CXX executable cmTC_0e6c6
+/home/bozhan/spack/opt/spack/linux-ubuntu20.04-cascadelake/gcc-9.4.0/cmake-3.24.2-fctd44i5z3k4unepuqzz7mfhzxbxdh4r/bin/cmake -E cmake_link_script CMakeFiles/cmTC_0e6c6.dir/link.txt --verbose=1
+/usr/bin/c++  -DCHECK_FUNCTION_EXISTS=pthread_create -rdynamic CMakeFiles/cmTC_0e6c6.dir/CheckFunctionExists.cxx.o -o cmTC_0e6c6  -lpthreads 
+/usr/bin/ld: cannot find -lpthreads
+collect2: error: ld returned 1 exit status
+make[1]: *** [CMakeFiles/cmTC_0e6c6.dir/build.make:99: cmTC_0e6c6] Error 1
+make[1]: Leaving directory '/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/CMakeTmp'
+make: *** [Makefile:127: cmTC_0e6c6/fast] Error 2
+
+
+

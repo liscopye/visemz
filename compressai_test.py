@@ -17,6 +17,10 @@ model_list = ["bmshj2018-factorized",
 
 model = "bmshj2018-factorized"
 
-os.system(f"python -u {compressai} encode {sys.argv[1]} --model {model} -q 1 --cuda -o {sys.argv[1]}.1.compressai")
+input_path = sys.argv[1]
 
-os.system(f"python -u {compressai} decode {sys.argv[1]}.1.compressai --cuda -o {sys.argv[1]}.png")
+end_pos = input_path.rfind(".")
+file_name = input_path[:end_pos]
+
+os.system(f"python -u {compressai} encode {input_path} --model {model} -q 1 --cuda -o {file_name}_1.compressai")
+os.system(f"python -u {compressai} decode {file_name}_1.compressai --cuda -o {file_name}_compressai_decomp.png")

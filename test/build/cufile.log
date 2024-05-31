@@ -1,0 +1,82 @@
+ 12-03-2024 19:31:37:611 [pid=1869159 tid=1869159] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:31:38:83 [pid=1869159 tid=1869159] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:31:38:344 [pid=1869159 tid=1869159] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:33:09:40 [pid=1869337 tid=1869337] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:33:09:770 [pid=1869337 tid=1869337] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:33:22:466 [pid=1869386 tid=1869386] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:33:23:198 [pid=1869386 tid=1869386] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:39:24:443 [pid=1869591 tid=1869591] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:39:24:908 [pid=1869591 tid=1869591] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:39:25:210 [pid=1869591 tid=1869591] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:39:34:878 [pid=1869643 tid=1869643] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:39:35:348 [pid=1869643 tid=1869643] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:39:35:607 [pid=1869643 tid=1869643] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:39:37:565 [pid=1869680 tid=1869680] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:39:38:44 [pid=1869680 tid=1869680] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:39:38:341 [pid=1869680 tid=1869680] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:39:40:337 [pid=1869717 tid=1869717] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:39:40:818 [pid=1869717 tid=1869717] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:39:41:77 [pid=1869717 tid=1869717] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:43:31:256 [pid=1869923 tid=1869923] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:43:31:719 [pid=1869923 tid=1869923] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:43:31:977 [pid=1869923 tid=1869923] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 19:46:45:716 [pid=1870127 tid=1870127] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 19:46:46:185 [pid=1870127 tid=1870127] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 19:46:46:444 [pid=1870127 tid=1870127] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:18:41:12 [pid=1871072 tid=1871072] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:18:41:483 [pid=1871072 tid=1871072] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:18:41:744 [pid=1871072 tid=1871072] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:21:11:144 [pid=1871214 tid=1871214] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:21:11:614 [pid=1871214 tid=1871214] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:21:11:875 [pid=1871214 tid=1871214] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:38:19:169 [pid=1872073 tid=1872073] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:38:19:643 [pid=1872073 tid=1872073] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:38:19:902 [pid=1872073 tid=1872073] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:38:22:663 [pid=1872125 tid=1872125] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:38:23:138 [pid=1872125 tid=1872125] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:38:23:399 [pid=1872125 tid=1872125] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:38:24:792 [pid=1872162 tid=1872162] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:38:25:270 [pid=1872162 tid=1872162] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:38:25:528 [pid=1872162 tid=1872162] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:56:04:307 [pid=1873228 tid=1873228] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:56:04:783 [pid=1873228 tid=1873228] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:56:05:40 [pid=1873228 tid=1873228] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 20:57:41:585 [pid=1873438 tid=1873438] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 20:57:42:56 [pid=1873438 tid=1873438] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 20:57:42:314 [pid=1873438 tid=1873438] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 21:10:44:468 [pid=1873916 tid=1873916] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:10:44:958 [pid=1873916 tid=1873916] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 21:10:45:209 [pid=1873916 tid=1873916] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 21:14:44:264 [pid=1874228 tid=1874228] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:18:35:170 [pid=1874494 tid=1874494] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:22:40:538 [pid=1874870 tid=1874870] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:22:41:20 [pid=1874870 tid=1874870] ERROR  cufio:145 cuFileBufDeregister error, object for device pointer is not registered
+ 12-03-2024 21:22:41:20 [pid=1874870 tid=1874870] ERROR  cufio:171 cuFileBufDeregister error: device pointer lookup failure
+ 12-03-2024 21:23:29:887 [pid=1875092 tid=1875092] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:23:30:362 [pid=1875092 tid=1875092] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 21:23:30:620 [pid=1875092 tid=1875092] ERROR  cufio:761 cufile unitialized parameters to cuFileWriteAsync
+ 12-03-2024 21:26:04:500 [pid=1875325 tid=1875325] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:26:04:940 [pid=1875325 tid=1875325] ERROR  cufio:145 cuFileBufDeregister error, object for device pointer is not registered
+ 12-03-2024 21:26:04:940 [pid=1875325 tid=1875325] ERROR  cufio:171 cuFileBufDeregister error: device pointer lookup failure
+ 12-03-2024 21:27:41:809 [pid=1875596 tid=1875596] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:27:42:290 [pid=1875596 tid=1875596] ERROR  cufio:145 cuFileBufDeregister error, object for device pointer is not registered
+ 12-03-2024 21:27:42:290 [pid=1875596 tid=1875596] ERROR  cufio:171 cuFileBufDeregister error: device pointer lookup failure
+ 12-03-2024 21:29:28:610 [pid=1875831 tid=1875831] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:31:58:595 [pid=1876084 tid=1876084] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:33:44:126 [pid=1876316 tid=1876316] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:33:44:537 [pid=1876316 tid=1876316] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 21:34:48:247 [pid=1876551 tid=1876551] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:34:48:717 [pid=1876551 tid=1876551] ERROR  cufio:644 cufile unitialized parameters to cuFileReadAsync
+ 12-03-2024 21:40:58:715 [pid=1876925 tid=1876925] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:43:51:739 [pid=1877106 tid=1877106] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:43:57:97 [pid=1877142 tid=1877142] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:43:59:207 [pid=1877180 tid=1877180] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:44:01:218 [pid=1877219 tid=1877219] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:44:03:235 [pid=1877262 tid=1877262] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:53:39:725 [pid=1877446 tid=1877446] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:55:14:631 [pid=1877782 tid=1877782] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:58:40:727 [pid=1878189 tid=1878189] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:59:14:202 [pid=1878289 tid=1878289] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 21:59:22:263 [pid=1878349 tid=1878349] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 22:04:07:86 [pid=1878852 tid=1878852] NOTICE  cufio-drv:727 running in compatible mode
+ 12-03-2024 22:04:14:237 [pid=1878914 tid=1878914] NOTICE  cufio-drv:727 running in compatible mode

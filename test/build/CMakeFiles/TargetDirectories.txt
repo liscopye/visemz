@@ -1,0 +1,3 @@
+/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/mscomp.dir
+/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/edit_cache.dir
+/home/bozhan/repo/mscompression_official/test/build/CMakeFiles/rebuild_cache.dir
