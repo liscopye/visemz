@@ -6,7 +6,10 @@ find_package(CUDA REQUIRED)
 set(CMAKE_CUDA_COMPILER /usr/local/cuda/bin/nvcc)
 set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -Xcompiler -fopenmp")
 
-set(CMAKE_PREFIX_PATH "/home/bozhan/libraries/libtorch")
+if(NOT CMAKE_PREFIX_PATH)
+    set(CMAKE_PREFIX_PATH "/workspace/ai4cp/lib/python3.12/site-packages/torch/share/cmake")
+endif()
+set(CMAKE_CUDA_ARCHITECTURES 120)
 set(CUFILE_LIBRARY "/usr/local/cuda/lib64/libcufile.so")
 
 find_package(Torch REQUIRED)

@@ -104,8 +104,8 @@ void compress(const std::string &modelPath, const std::string &inputPath, const 
     // uint32_t x = 2000;
     // uint32_t y = 2000;
 
-    auto dims = torch::IntArrayRef{1, 3, x, y};
-    auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+    int64_t dimsData[] = {1, 3, static_cast<int64_t>(x), static_cast<int64_t>(y)};
+    auto inputTensor = torch::from_blob(dInputArrFloat, torch::IntArrayRef(dimsData, 4), deviceString);
     // inputTensor.to(torch::kHalf);
 
     // Create a vector of inputs.
@@ -267,8 +267,13 @@ void decompress(const std::string &modelPath, const std::string &inputPath, cons
 
     cudaStreamSynchronize(stream);
 
-    auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
-    auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+    int64_t dimsData[] = {
+        1,
+        static_cast<int64_t>(dInferenceOutputSize0),
+        static_cast<int64_t>(dInferenceOutputSize1),
+        static_cast<int64_t>(dInferenceOutputSize2),
+    };
+    auto inputTensor = torch::from_blob(dDequantizedOutput, torch::IntArrayRef(dimsData, 4), deviceString);
 
     torch::jit::script::Module synthesisModel;
     try
@@ -396,8 +401,8 @@ void gdsCompress(const std::string &modelPath, const std::string &inputPath, con
     // uint32_t x = 2000;
     // uint32_t y = 2000;
 
-    auto dims = torch::IntArrayRef{1, 3, x, y};
-    auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+    int64_t dimsData[] = {1, 3, static_cast<int64_t>(x), static_cast<int64_t>(y)};
+    auto inputTensor = torch::from_blob(dInputArrFloat, torch::IntArrayRef(dimsData, 4), deviceString);
     // inputTensor.to(torch::kHalf);
 
     // Create a vector of inputs.
@@ -596,8 +601,13 @@ void gdsDecompress(const std::string &modelPath, const std::string &inputPath, c
 
     cudaStreamSynchronize(stream);
 
-    auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
-    auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+    int64_t dimsData[] = {
+        1,
+        static_cast<int64_t>(dInferenceOutputSize0),
+        static_cast<int64_t>(dInferenceOutputSize1),
+        static_cast<int64_t>(dInferenceOutputSize2),
+    };
+    auto inputTensor = torch::from_blob(dDequantizedOutput, torch::IntArrayRef(dimsData, 4), deviceString);
 
     torch::jit::script::Module synthesisModel;
     try
@@ -730,8 +740,8 @@ void ompCompress(const std::string &modelPath, const std::string &inputPath, con
 
         cudaFreeAsync(dInputArr, stream);
 
-        auto dims = torch::IntArrayRef{1, 3, x, y};
-        auto inputTensor = torch::from_blob(dInputArrFloat, dims, deviceString);
+        int64_t dimsData[] = {1, 3, static_cast<int64_t>(x), static_cast<int64_t>(y)};
+        auto inputTensor = torch::from_blob(dInputArrFloat, torch::IntArrayRef(dimsData, 4), deviceString);
 
         // Create a vector of inputs.
         std::vector<torch::jit::IValue> inferenceInputVec;
@@ -895,8 +905,13 @@ void ompDecompress(const std::string &modelPath, const std::string &inputPath, c
 
         cudaStreamSynchronize(stream);
 
-        auto dims = torch::IntArrayRef{1, dInferenceOutputSize0, dInferenceOutputSize1, dInferenceOutputSize2};
-        auto inputTensor = torch::from_blob(dDequantizedOutput, dims, deviceString);
+        int64_t dimsData[] = {
+            1,
+            static_cast<int64_t>(dInferenceOutputSize0),
+            static_cast<int64_t>(dInferenceOutputSize1),
+            static_cast<int64_t>(dInferenceOutputSize2),
+        };
+        auto inputTensor = torch::from_blob(dDequantizedOutput, torch::IntArrayRef(dimsData, 4), deviceString);
 
         // Create a vector of inputs.
         std::vector<torch::jit::IValue> synthesisModelInputs;
